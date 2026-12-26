@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My 3D CAD Showcase</title>
+
+    <!-- CSS: Controls colors, layout, fonts, and spacing -->
+     <style>
+        :root{
+            --bg: #0f131a;
+            --card: #181e29;
+            --text: #eef2f7;
+            --muted: #9aa6b8;
+            --accent: #38bdf8;
+            --accent-2: #ef4444;
+        }
+
+        body.light {
+            --bg: #f4f6fa;
+            --card: #ffffff;
+            --text: #111827;
+            --muted: #526074;
+            --accent: #0284c7;
+            --accent-2: #dc2626;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 40px 24px;
+            transition: background 0.25s, color 0.25s;
+        }
+
+        header {
+            max-width: 1050px;
+            margin: 0 auto 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        h1 { font-size: 2rem; }
+        .subtitle { color: var(--muted); margin-top: 6px; }
+
+        button {
+            border: none;
+            border-radius: 999px;
+            padding: 10px 18px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        button:hover { transform: translateY(-1px); opacity: 0.92; }
+
+        .theme-btn {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid rgba(128,128,128,0.25);
+        }
+
+        .filters {
+            max-width: 1050px;
+            margin: 0 auto 28px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background: var(--card);
+            color: var(--muted);
+        }
+        .filter-btn.active {
+            background: var(--accent);
+            color: #0b1118;
+        }
+
+        .grid {
+            max-width: 1050px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 22px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(128,128,128,0.18);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview {
+            aspect-ratio: 16 / 9;
+            max-height: 420px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+        }
+
+        .card-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            gap: 10px;
+        }
+
+        .tag {
+            display: inline-block;
+            width: fit-content;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgb(56, 189, 248, 0.16);
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .card p { color: var(--muted); line-height: 1.5; font-size: 0.94rem; flex: 1; }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid rgba(128,128,128,0.14);
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .like-btn {
+            background: rgba(239, 68, 68, 0.14);
+            color: var(--accent-2);
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        .hidden { display: none; }
+
+        .preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+     </style>
+</head>
+<body>
+
+  <!-- HTML: Page content & structire -->
+   <header>
+    <div>
+        <h1>My 3D CAD Showcase</h1>
+        <p class="subtitle">Parametric 3D models built with JSCAD in VS Code &amp; HootCAD</p>
+        </div>
+        <button class="theme-btn" id="themeBtn">Switch to light Mode</button>
+   </header>  
+
+   <div class="filters">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="architecture">Architecture</button>
+    <button class="filter-btn" data-filter="setup">Setup</button>
+    <button class="filter-btn" data-filter="beginner">Beginner</button>
+   </div>
+
+   <main class="grid">
+    <!-- Card 1: Mansion -->
+    <article class="card" data-category="architecture">
+        <div class="preview"><img src="mansion.png" alt="4-Bedroom Mansion" /></div>
+        <div class="card-body">
+            <span class="tag">Architecture</span>
+            <h2>4-Bedroom Modern Mansion</h2>
+            <p>Full gated eastate with a glass sunroom lounge, cantilevered balcony, pool with sun loungers, rainwater tank, guard booth, and a yellow Lambhorgini in the driveway.</p>
+            <div class="card-footer">
+                <span>mansion.jscad</span>
+                <button class="like-btn" data-likes="0">💖 <span>0</span></button>
+            </div>
+        </div>
+    </article>
+
+    <!-- Card 2: Rocket Desk Setup -->
+    <article class="card" data-category="setup">
+        <div class="preview"><img src="rocket.png" alt="Rocket Desk Setup" /></div>
+        <div class="card-body">
+            <span class="tag">Setup</span>
+            <h2>Rocket Gaming Desk Setup</h2>
+            <p>Wood &amp; steel desk with an ultrawide space monitor, glowing RGB PC tower, orange-cone speakers, display rocket, high-back racing chair, and headset stand.</p>
+            <div class="card-footer">
+                <span>rocket_desk.jscad</span>
+                <button class="like-btn" data-likes="0">💖 <span>0</span></button>
+            </div>
+        </div>
+    </article>
+
+    <!-- Card 3: Hollow Room -->
+    <article class="card" data-category="beginner">
+        <div class="preview"><img src="room.png" alt="Hollow Room" /></div>
+        <div class="card-body">
+            <span class="tag">Beginner</span>
+            <h2>Hollow Room &amp; Doorway</h2>
+            <p>My first JSCAD build learning 3D coordinates, hollow cutouts using subtract(), colorize(), and swinging a wooden door open with rotateZ().</p>
+            <div class="card-footer">
+                <span>room.jscad</span>
+                <button class="like-btn" data-likes="0">💖 <span>0</span></button>
+            </div>
+        </div>
+    </article>
+  </main>
+
+  <!-- Javascript: Makes the buttons actually DO things -->
+   <script>
+    // 1. Dark / Light mode toggle
+    const themeBtn = document.getElementById('themeBtn');
+    themeBtn.addEventListener('click', () => {
+        document.body.classList.toggle('light');
+        const isLight = document.body.classList.contains('light');
+        themeBtn.textContent = isLight ? 'switch to Dark Mode' : 'switch to Light Mode';
+    });
+
+     // 2. Category filter buttons
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('.card');
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const filter = btn.dataset.filter;
+        cards.forEach((card) => {
+          const matches = filter === 'all' || card.dataset.category === filter;
+          card.classList.toggle('hidden', !matches);
+        });
+      });
+    });
+
+    // 3. Like counter buttons 
+    const likeBtns = document.querySelectorAll('.like-btn');
+    likeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+         const count = Number(btn.dataset.likes) + 1;
+         btn.dataset.likes = count;
+         btn.querySelector('span').textContent = count;
+        });
+    });
+</script>
+
+</body>
+</html>
