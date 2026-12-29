@@ -156,6 +156,38 @@
             height: 100%;
             object-fit: cover;
         }
+
+        .preview img { cursor: zoom-in; }
+
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 14, 0.88);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 14px;
+            padding: 24px;
+            z-index: 1000;
+            cursor: zoom-out;
+            user-select: none;
+        }
+
+        .lightbox.open { display: flex; }
+
+        .lightbox img {
+            max-width: 92vw;
+            max-height: 80vh;
+            border-radius: 14px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6) ;
+        }
+
+        .lightbox-caption {
+            color: #eef2f7;
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
      </style>
 </head>
 <body>
@@ -245,8 +277,13 @@
             </div>
         </div>
      </article>
-  </main>
 
+  </main>
+  <!--Fullscreen photo popup -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" src="" alt="Zoomed 3D render" />
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
   <!-- Javascript: Makes the buttons actually DO things -->
    <script>
     // 1. Dark / Light mode toggle
@@ -282,6 +319,24 @@
          btn.dataset.likes = count;
          btn.querySelector('span').textContent = count;
         });
+    });
+
+    // 4. Fullscreen photo popup (lightbox)
+    const lightbox = document.getElementById('lightbox') ;
+    const lightboxImg = document.getElementById('lightboxImg') ;
+    const lightboxCaption = document.getElementById('lightboxCaption') ;
+
+    document.querySelectorAll('.preview img').forEach((img) => {
+        img.addEventListener('click', () => {
+            lightboxImg.src = img.src;
+            lightboxCaption.textContent = img.alt;
+            lightbox.classList.add('open');
+        });
+    });
+
+    lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') lightbox.classList.remove('open');
     });
 </script>
 
