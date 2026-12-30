@@ -188,7 +188,43 @@
             font-size: 1.05rem;
             font-weight: 600;
         }
+
+     #viewer3d {
+        width: min(92vw, 1000px);
+        height: min(75vh, 650px);
+        border-radius: 14px;
+        overflow: hidden;
+        background: #141923;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+     }
+     .lightbox-close {
+        position: absolute;
+        top: 20px;
+        right: 26px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+        border: none;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        font-size: 20px;
+        cursor: pointer;
+     }
+     .lightbox-hint {
+        margin-top: 8px;
+        font-size: 0.85rem;
+        color: #94a3b8;
+     }
+
      </style>
+     <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+     </script>
 </head>
 <body>
 
@@ -291,10 +327,12 @@
         </div>
       </article>
   </main>
-  <!--Fullscreen photo popup -->
+  <!--Fullscreen Interactive 3D Viewer --->
   <div class="lightbox" id="lightbox">
-    <img id="lightboxImg" src="" alt="Zoomed 3D render" />
+    <button class="lightbox-close" id="closeViewer" title="Close">X</button>
+    <div id="viewer3d"></div>
     <div class="lightbox-caption" id="lightboxCaption"></div>
+    <div class="lightbox-hint">Drag to orbit . Scroll to zoom . Right-drag to pan . Esc to close</div>
   </div>
   <!-- Javascript: Makes the buttons actually DO things -->
    <script>
@@ -332,25 +370,181 @@
          btn.querySelector('span').textContent = count;
         });
     });
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import * as jscadModeling from 'https://esm.sh/@jscad/modeling@2';
 
-    // 4. Fullscreen photo popup (lightbox)
-    const lightbox = document.getElementById('lightbox') ;
-    const lightboxImg = document.getElementById('lightboxImg') ;
-    const lightboxCaption = document.getElementById('lightboxCaption') ;
+    const lightbox = document.getElementById('lightbox');
+    const container = document.getElementById('viewer3d');
+    const caption = document.getElementById('lightboxCaption');
+    const closeBtn = document.getElementById('closeViewer');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#141923');
+
+    const camera = new THREE.PerspectiveCamera(45, 16 / 10, 0.1, 2000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    keyLight.position.set(80, 120, 90);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.3);
+    fillLight.position.set(-80, 40, -60);
+    scene.add(fillLight);
+
+    let activeModel = null;
+    let isOpen = false;
+
+    function buildJscadGroup(data) {
+        const root = new THREE.Group();
+        const items = Array.isArray(data) ? data : [data];
+
+        for (const obj of items) {
+            if (!obj || !Array.isArray(obj.polygons) || !obj.polygons.length) continue;
+
+            const positions = [];
+            for (const poly of obj.polygons) {
+                const v = poly.vertices;
+                if (!v || v.length < 3) continue;
+                for (let i = 1; i < v.length - 1; i++) {
+                    positions.push(
+                        v[0][0], v[0][1], v[0][2],
+                        v[i][0], v[i][1], v[i][2],
+                        v[i + 1][0], v[i + 1][1], v[i + 1][2]
+                    );
+                }
+            }
+            if (!positions.length) continue;
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.computeVertexNormals();
+
+            const c = obj.color || [0.55, 0.72, 0.85, 1];
+            const alpha = c.length >= 4 ? c[3] : 1;
+            const color = new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
+            const mat = new THREE.MeshStandardMaterial({
+                color,
+                roughness: 0.45,
+                metalness: 0.12,
+                transparent: alpha < 0.99,
+                opacity: alpha,
+                side: THREE.DoubleSide
+            });
+
+            const mesh = new THREE.Mesh(geom, mat);
+            if (Array.isArray(obj.transforms) && obj.transforms.length === 16) {
+                mesh.applyMatrix4(new THREE.Matrix4().fromArray(obj.transforms));
+            }
+            root.add(mesh);
+        }
+
+        // JSCAD is Z-up, Three.js is Y-up
+        root.rotation.x = -Math.PI / 2;
+        return root;
+    }
+
+    function resizeViewer() {
+        const w = container.clientWidth || 800;
+        const h = container.clientHeight || 500;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        if (!isOpen) return;
+        controls.update();
+        renderer.render(scene, camera);
+    }
+    animate();
+
+    async function openModel(jsonFile, title) {
+        lightbox.classList.add('open');
+        isOpen = true;
+        resizeViewer();
+        caption.textContent = `loading ${title}...`;
+
+        if (activeModel) {
+            scene.remove(activeModel);
+            activeModel = null;
+        }
+
+        try {
+            const code = await (await fetch(jsonFile)).text();
+            const mod = { exports: {} };
+            const fakeRequire = (name) => {
+                if (name === '@jscad/modeling') return jscadModeling;
+                throw new Error('Unsupported import: ${name}');
+            };
+            new Function('require', 'module', 'exports', code)(fakeRequire, mod, mod.exports);
+            const raw = mod.exports.main();
+            const data = (Array.isArray(raw) ? raw : [raw].flat(Infinity));
+            const group = buildJscadGroup(data);
+            const box = new THREE.Box3().setFromObject(group);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+            group.position.sub(center);
+
+            const maxDim = Math.max(size.x, size.y, size.z, 1);
+            const dist = maxDim * 1.45;
+            camera.position.set(dist * 0.8, dist * 0.65, dist * 0.95);
+            camera.near = maxDim / 200;
+            camera.far = maxDim * 20;
+            camera.updateProjectionMatrix();
+            controls.target.set(0, 0, 0);
+            controls.update();
+            
+            scene.add(group);
+            activeModel = group;
+            caption.textContent = title;
+        }   catch (err) {
+            caption.textContent = `Could not load ${jsonFile} - make sure you open with Live Server.`;
+            caption.textContent = err.message;
+        }
+    }
+
+    function closeViewer() {
+        lightbox.classList.remove('open');
+        isOpen = false;
+    }
+
+    const jscadFiles = {
+        'mansion.png': 'mansion.jscad',
+        'rocket.png': 'rocket_desk.jscad',
+        'room.png': 'room.jscad',
+        'chair.png': 'chair.jscad',
+        'drone.png': 'drone.jscad',
+        'kitchen.png': 'kitchen.jscad'
+    };
 
     document.querySelectorAll('.preview img').forEach((img) => {
         img.addEventListener('click', () => {
-            lightboxImg.src = img.src;
-            lightboxCaption.textContent = img.alt;
-            lightbox.classList.add('open');
+            const src = img.getAttribute('src');
+            const file = jscadFiles[src] || src.replace(/\.png$/i, '.jscad');
+            openModel(file, img.alt);
         });
     });
 
-    lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') lightbox.classList.remove('open');
+    closeBtn.addEventListener('click', closeViewer);
+    lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox)closeViewer();
     });
-</script>
-
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeViewer();
+    });
+    window.addEventListener('resize', () => {
+        if (isOpen) resizeViewer();
+    });
+  </script>
 </body>
 </html>
